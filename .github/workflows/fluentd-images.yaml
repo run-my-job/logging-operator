@@ -30,7 +30,7 @@ permissions:
 jobs:
   prepare-matrix:
     name: Prepare matrix
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
 
     outputs:
       image-types: ${{ steps.set-matrix.outputs.image-types }}
@@ -45,7 +45,7 @@ jobs:
   fluentd-image-export:
     name: Fluentd image export
     needs: prepare-matrix
-    runs-on: ${{ matrix.platform == 'linux/arm64' && 'linux-arm64' || 'ubuntu-latest' }}
+    runs-on: puzl-ubuntu-latest
     if: ${{ !inputs.publish }}
 
     permissions:
@@ -87,11 +87,13 @@ jobs:
         uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+        uses: 
+          docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2     # v3.10.0
 
       - name: Set image name
         id: image-name
-        run: echo "value=ghcr.io/${{ github.repository }}/fluentd" >> "$GITHUB_OUTPUT"
+        run: echo "value=ghcr.io/${{ github.repository }}/fluentd" >> 
+          "$GITHUB_OUTPUT"
 
       - name: Set platform
         run: |
@@ -116,7 +118,8 @@ jobs:
             org.opencontainers.image.authors=Kube logging authors
             org.opencontainers.image.documentation=https://kube-logging.dev/docs/
 
-      - name: Build and push fluentd-${{ matrix.image-type }}-${{ matrix.platform }} image
+      - name: Build and push fluentd-${{ matrix.image-type }}-${{ 
+          matrix.platform }} image
         id: build
         uses: docker/build-push-action@1dc73863535b631f98b2378be8619f83b136f4a0 # v6.17.0
         with:
@@ -126,7 +129,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           target: ${{ matrix.image-type }}
-          outputs: type=oci,dest=image.tar,name=${{ steps.image-name.outputs.value }},annotation-index.org.opencontainers.image.description=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.description'] }}
+          outputs: type=oci,dest=image.tar,name=${{ 
+            steps.image-name.outputs.value 
+            }},annotation-index.org.opencontainers.image.description=${{ 
+            fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.description']
+            }}
 
       - name: Extract OCI tarball
         run: |
@@ -146,19 +153,21 @@ jobs:
       - name: Upload Trivy scan results as artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: "[${{ github.job }}-${{ matrix.image-type }}-${{ env.PLATFORM }}] Trivy scan results"
+          name: "[${{ github.job }}-${{ matrix.image-type }}-${{ env.PLATFORM }}]
+            Trivy scan results"
           path: trivy-results.sarif
           retention-days: 5
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f # v3.28.18
+        uses: 
+          github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f     # v3.28.18
         with:
           sarif_file: trivy-results.sarif
 
   fluentd-image-push:
     name: Fluentd image push
     needs: prepare-matrix
-    runs-on: ${{ matrix.platform == 'linux/arm64' && 'linux-arm64' || 'ubuntu-latest' }}
+    runs-on: puzl-ubuntu-latest
     if: inputs.publish
 
     permissions:
@@ -199,14 +208,16 @@ jobs:
         uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+        uses: 
+          docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2     # v3.10.0
 
       - name: Set up Cosign
         uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
 
       - name: Set image name
         id: image-name
-        run: echo "value=ghcr.io/${{ github.repository }}/fluentd" >> "$GITHUB_OUTPUT"
+        run: echo "value=ghcr.io/${{ github.repository }}/fluentd" >> 
+          "$GITHUB_OUTPUT"
 
       - name: Gather build metadata
         id: meta
@@ -226,7 +237,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      - name: Build and push fluentd-${{ matrix.image-type }}-${{ matrix.platform }} image
+      - name: Build and push fluentd-${{ matrix.image-type }}-${{ 
+          matrix.platform }} image
         id: build
         uses: docker/build-push-action@1dc73863535b631f98b2378be8619f83b136f4a0 # v6.17.0
         with:
@@ -236,7 +248,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           target: ${{ matrix.image-type }}
-          outputs: type=image,push=true,push-by-digest=true,name=${{ steps.image-name.outputs.value }},annotation-index.org.opencontainers.image.description=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.description'] }}
+          outputs: type=image,push=true,push-by-digest=true,name=${{ 
+            steps.image-name.outputs.value 
+            }},annotation-index.org.opencontainers.image.description=${{ 
+            fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.description']
+            }}
 
       - name: Export digest
         run: |
@@ -265,7 +281,7 @@ jobs:
           for tag in ${TAGS[@]}; do
             images+="${tag}@${DIGEST} "
           done
-          
+
           cosign sign --yes --rekor-url "https://rekor.sigstore.dev/" ${images}
 
       - name: Verify signed image with cosign
@@ -283,7 +299,7 @@ jobs:
 
   merge-fluentd-image:
     name: Merge Fluentd image
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     needs: [prepare-matrix, fluentd-image-push]
     if: inputs.publish
 
@@ -299,7 +315,8 @@ jobs:
 
     steps:
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+        uses: 
+          docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2     # v3.10.0
 
       - name: Set up Cosign
         uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
@@ -352,7 +369,7 @@ jobs:
           for tag in ${TAGS[@]}; do
             images+="${tag}@${DIGEST} "
           done
-          
+
           cosign sign --yes --rekor-url "https://rekor.sigstore.dev/" ${images}
 
       - name: Verify signed image with cosign
@@ -369,7 +386,9 @@ jobs:
           done
 
       - name: Fetch image
-        run: skopeo --insecure-policy copy docker://${{ needs.fluentd-image-push.outputs.name }}:${{ steps.meta.outputs.version }} oci-archive:image.tar
+        run: skopeo --insecure-policy copy docker://${{ 
+          needs.fluentd-image-push.outputs.name }}:${{ 
+          steps.meta.outputs.version }} oci-archive:image.tar
 
       - name: Extract OCI tarball
         run: |
@@ -394,6 +413,7 @@ jobs:
           retention-days: 5
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f # v3.28.18
+        uses: 
+          github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f     # v3.28.18
         with:
           sarif_file: trivy-results.sarif

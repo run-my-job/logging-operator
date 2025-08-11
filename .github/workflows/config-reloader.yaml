@@ -15,7 +15,7 @@ permissions:
 jobs:
   config-reloader-image:
     name: Config reloader image
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
 
     permissions:
       contents: read
@@ -31,7 +31,8 @@ jobs:
         uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+        uses: 
+          docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2     # v3.10.0
 
       - name: Set up Cosign
         uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
@@ -39,7 +40,8 @@ jobs:
 
       - name: Set image name
         id: image-name
-        run: echo "value=ghcr.io/${{ github.repository }}/config-reloader" >> "$GITHUB_OUTPUT"
+        run: echo "value=ghcr.io/${{ github.repository }}/config-reloader" >> 
+          "$GITHUB_OUTPUT"
 
       - name: Gather build metadata
         id: meta
@@ -91,7 +93,7 @@ jobs:
           for tag in ${TAGS[@]}; do
             images+="${tag}@${DIGEST} "
           done
-          
+
           cosign sign --yes --rekor-url "https://rekor.sigstore.dev/" ${images}
 
       - name: Verify signed image with cosign
@@ -130,6 +132,7 @@ jobs:
           retention-days: 5
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f # v3.28.18
+        uses: 
+          github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f     # v3.28.18
         with:
           sarif_file: trivy-results.sarif

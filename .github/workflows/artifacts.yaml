@@ -53,7 +53,7 @@ permissions:
 jobs:
   container-image:
     name: Container image
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
 
     permissions:
       contents: read
@@ -74,7 +74,8 @@ jobs:
         uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
+        uses: 
+          docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2     # v3.10.0
 
       - name: Set up Cosign
         uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
@@ -120,7 +121,9 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          build-args: GO_BUILD_FLAGS=-ldflags=-X=github.com/kube-logging/logging-operator/pkg/sdk/logging/api/v1beta1.Version=${{ inputs.version }}
+          build-args: 
+            GO_BUILD_FLAGS=-ldflags=-X=github.com/kube-logging/logging-operator/pkg/sdk/logging/api/v1beta1.Version=${{
+            inputs.version }}
           outputs: |
             type=image,push=${{ inputs.publish }},name=target,annotation-index.org.opencontainers.image.description=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.description'] }}
             type=oci,dest=image.tar,name=target,annotation-index.org.opencontainers.image.description=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.description'] }}
@@ -135,7 +138,7 @@ jobs:
           for tag in ${TAGS[@]}; do
             images+="${tag}@${DIGEST} "
           done
-          
+
           cosign sign --yes --rekor-url "https://rekor.sigstore.dev/" ${images}
 
       - name: Verify signed image with cosign
@@ -184,7 +187,7 @@ jobs:
                 exit 1
               fi
             done
-      
+
             if $verification_succeeded; then
               echo "✅ All verifications completed successfully"
             fi
@@ -213,13 +216,14 @@ jobs:
           retention-days: 5
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f # v3.28.18
+        uses: 
+          github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f     # v3.28.18
         with:
           sarif_file: trivy-results.sarif
 
   helm-chart:
     name: Helm chart
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
 
     permissions:
       contents: read
@@ -247,15 +251,18 @@ jobs:
 
       - name: Set chart name
         id: chart-name
-        run: echo "value=${{ github.event.repository.name }}" >> "$GITHUB_OUTPUT"
+        run: echo "value=${{ github.event.repository.name }}" >> 
+          "$GITHUB_OUTPUT"
 
       - name: Set OCI registry name
         id: oci-registry-name
-        run: echo "value=ghcr.io/${{ github.repository_owner }}/helm-charts" >> "$GITHUB_OUTPUT"
+        run: echo "value=ghcr.io/${{ github.repository_owner }}/helm-charts" >> 
+          "$GITHUB_OUTPUT"
 
       - name: Set OCI chart name
         id: oci-chart-name
-        run: echo "value=${{ steps.oci-registry-name.outputs.value }}/${{ steps.chart-name.outputs.value }}" >> "$GITHUB_OUTPUT"
+        run: echo "value=${{ steps.oci-registry-name.outputs.value }}/${{ 
+          steps.chart-name.outputs.value }}" >> "$GITHUB_OUTPUT"
 
       - name: Helm dependency update
         run: helm dependency update charts/${{ steps.chart-name.outputs.value }}
@@ -301,13 +308,16 @@ jobs:
         if: inputs.publish && inputs.release
 
       - name: Sign chart with GitHub OIDC Token
-        if: ${{ inputs.publish && inputs.release && github.repository_owner == 'kube-logging' }} # Check if the workflow is called by the same GitHub organization
+        if: ${{ inputs.publish && inputs.release && github.repository_owner == 
+          'kube-logging' }}                                                                      # Check if the workflow is called by the same GitHub organization
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
-        run: cosign sign --yes --rekor-url "https://rekor.sigstore.dev/" "${{ steps.oci-chart-name.outputs.value }}@${DIGEST}"
+        run: cosign sign --yes --rekor-url "https://rekor.sigstore.dev/" "${{ 
+          steps.oci-chart-name.outputs.value }}@${DIGEST}"
 
       - name: Verify signed chart with cosign
-        if: ${{ inputs.publish && inputs.release && github.repository_owner == 'kube-logging' }} # Check if the workflow is called by the same GitHub organization
+        if: ${{ inputs.publish && inputs.release && github.repository_owner == 
+          'kube-logging' }}                                                                      # Check if the workflow is called by the same GitHub organization
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
@@ -369,14 +379,15 @@ jobs:
           retention-days: 5
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f # v3.28.18
+        uses: 
+          github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f     # v3.28.18
         with:
           sarif_file: trivy-results.sarif
 
   crd-subchart:
     if: github.repository == 'kube-logging/logging-operator'
     name: CRD subchart
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
 
     permissions:
       contents: read
@@ -408,15 +419,18 @@ jobs:
 
       - name: Set chart name
         id: chart-name
-        run: echo "value=${{ github.event.repository.name }}/${{ env.subchartName }}" >> "$GITHUB_OUTPUT"
+        run: echo "value=${{ github.event.repository.name }}/${{ 
+          env.subchartName }}" >> "$GITHUB_OUTPUT"
 
       - name: Set OCI registry name
         id: oci-registry-name
-        run: echo "value=ghcr.io/${{ github.repository_owner }}/helm-charts" >> "$GITHUB_OUTPUT"
+        run: echo "value=ghcr.io/${{ github.repository_owner }}/helm-charts" >> 
+          "$GITHUB_OUTPUT"
 
       - name: Set OCI chart name
         id: oci-chart-name
-        run: echo "value=${{ steps.oci-registry-name.outputs.value }}/${{ steps.chart-name.outputs.value }}" >> "$GITHUB_OUTPUT"
+        run: echo "value=${{ steps.oci-registry-name.outputs.value }}/${{ 
+          steps.chart-name.outputs.value }}" >> "$GITHUB_OUTPUT"
 
       - name: Helm lint
         run: helm lint charts/${{ env.subchartPath }}
@@ -459,13 +473,16 @@ jobs:
         if: inputs.publish && inputs.release
 
       - name: Sign chart with GitHub OIDC Token
-        if: ${{ inputs.publish && inputs.release && github.repository_owner == 'kube-logging' }} # Check if the workflow is called by the same GitHub organization
+        if: ${{ inputs.publish && inputs.release && github.repository_owner == 
+          'kube-logging' }}                                                                      # Check if the workflow is called by the same GitHub organization
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
-        run: cosign sign --yes --rekor-url "https://rekor.sigstore.dev/" "${{ steps.oci-chart-name.outputs.value }}@${DIGEST}"
+        run: cosign sign --yes --rekor-url "https://rekor.sigstore.dev/" "${{ 
+          steps.oci-chart-name.outputs.value }}@${DIGEST}"
 
       - name: Verify signed chart with cosign
-        if: ${{ inputs.publish && inputs.release && github.repository_owner == 'kube-logging' }} # Check if the workflow is called by the same GitHub organization
+        if: ${{ inputs.publish && inputs.release && github.repository_owner == 
+          'kube-logging' }}                                                                      # Check if the workflow is called by the same GitHub organization
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
@@ -493,6 +510,7 @@ jobs:
           retention-days: 5
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f # v3.28.18
+        uses: 
+          github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f     # v3.28.18
         with:
           sarif_file: trivy-results.sarif
